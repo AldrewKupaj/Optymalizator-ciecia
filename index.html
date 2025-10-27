@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Optymalizator Cięcia</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: #f4f7f6;
+            color: #333;
+            display: flex;
+            flex-direction: column; /* Ułożenie w kolumnie */
+            align-items: center;
+            padding: 20px;
+            min-height: 100vh;
+            box-sizing: border-box;
+        }
+        .container-glowny {
+            width: 100%;
+            max-width: 800px; /* Szerszy kontener główny */
+        }
+        #dodaj-przekroj {
+            width: 100%;
+            background-color: #28a745; /* Zielony */
+            color: white;
+            padding: 15px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1.2em;
+            font-weight: 600;
+            transition: background-color 0.2s;
+            margin-bottom: 20px;
+        }
+        #dodaj-przekroj:hover {
+            background-color: #218838;
+        }
+        #kalkulatory-pojemnik {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        .kalkulator {
+            background-color: #ffffff;
+            border-radius: 12px;
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.1);
+            padding: 25px 30px;
+            box-sizing: border-box;
+            position: relative; /* Dla przycisku usuwania */
+            border-top: 5px solid #005a9c;
+        }
+        .przycisk-usun-belke {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background-color: #dc3545;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            font-weight: 700;
+            font-size: 1.1em;
+            cursor: pointer;
+            line-height: 30px;
+            text-align: center;
+        }
+        .przycisk-usun-belke:hover {
+            background-color: #c82333;
+        }
+        .input-grupa-belka {
+            margin-bottom: 20px;
+        }
+        .input-grupa-belka label {
+            font-weight: 600;
+            font-size: 1.2em;
+            color: #005a9c;
+        }
+        .input-grupa-belka input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            box-sizing: border-box;
+            font-size: 1.1em;
+            margin-top: 5px;
+        }
+        .input-grupa {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+            align-items: center;
+        }
+        .input-grupa label {
+            font-weight: 600;
+            font-size: 0.9em;
+            flex-basis: 100px;
+        }
+        .input-grupa input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #eee;
+            border-radius: 6px;
+            box-sizing: border-box;
+            font-size: 1em;
+            flex: 1;
+        }
+        .przycisk {
+            width: 100%;
+            background-color: #007bff;
+            color: white;
+            padding: 12px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 1.1em;
+            font-weight: 600;
+            transition: background-color 0.2s;
+            margin-top: 10px;
+        }
+        .przycisk:hover {
+            background-color: #0056b3;
+        }
+        .przycisk-maly {
+            background-color: #6c757d;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            padding: 10px 15px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+        .przycisk-dodaj {
+            background-color: #17a2b8; /* Turkusowy */
+            padding: 10px;
+            margin-top: 5px;
+            width: auto;
+            font-size: 0.9em;
+        }
+        .wyniki {
+            margin-top: 20px;
+            background-color: #f9f9f9;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #eee;
+            display: none; /* Domyślnie ukryte */
+        }
+        .wyniki h3 {
+            margin-top: 0;
+            text-align: center;
+            color: #333;
+        }
+        .wyniki p {
+            margin: 10px 0;
+            font-size: 1.1em;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 8px;
+            line-height: 1.5;
+        }
+        .wyniki p:last-child {
+            border-bottom: none;
+        }
+        .wyniki strong {
+            color: #005a9c;
+        }
+        .wyniki .odpad {
+            color: #dc3545;
+            font-weight: 700;
+        }
+        .wyniki h4 {
+            color: #28a745;
+            text-align: center;
+            font-size: 1.3em;
+            margin-top: 15px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container-glowny">
+        
+        <button id="dodaj-przekroj" onclick="stworzNowyKalkulator()">+ Dodaj Przekrój Belki</button>
+        
+        <div id="kalkulatory-pojemnik">
+            </div>
+
+    </div>
+
+    <script>
+        // Stała długość sztangi
+        const STOCK_LENGTH = 13;
+        
+        // Funkcja do tworzenia nowej karty kalkulatora
+        function stworzNowyKalkulator() {
+            const pojemnik = document.getElementById('kalkulatory-pojemnik');
+            const nowyKalkulator = document.createElement('div');
+            nowyKalkulator.className = 'kalkulator';
+            
+            // Unikalny ID dla pól wprowadzania w tym kalkulatorze
+            const unikalnyId = 'pola-' + Date.now(); 
+
+            nowyKalkulator.innerHTML = `
+                <button class="przycisk-usun-belke" onclick="usunPrzekroj(this)">X</button>
+                
+                <div class="input-grupa-belka">
+                    <label for="przekroj-nazwa">Wprowadź przekrój belki (np. 14x14):</label>
+                    <input type="text" class="przekroj-nazwa" placeholder="np. 14x14">
+                </div>
+                
+                <div class="pola-wprowadzania" id="${unikalnyId}">
+                    <div class="input-grupa">
+                        <label>Długość (mb):</label>
+                        <input type="number" class="dlugosc" placeholder="np. 4.5">
+                        <label>Ilość (szt.):</label>
+                        <input type="number" class="ilosc" placeholder="np. 10">
+                        <button class="przycisk-maly" onclick="usunPole(this)" disabled>X</button>
+                    </div>
+                </div>
+                
+                <button class="przycisk przycisk-dodaj" onclick="dodajPole(this)">+ Dodaj Długość</button>
+                <button class="przycisk" onclick="obliczCiecie(this)">Optymalizuj Cięcie</button>
+                
+                <div class="wyniki">
+                    </div>
+            `;
+            pojemnik.appendChild(nowyKalkulator);
+        }
+
+        // Uruchom raz na starcie, aby był jeden kalkulator
+        window.onload = stworzNowyKalkulator;
+
+        // Funkcja do usuwania całej karty kalkulatora
+        function usunPrzekroj(button) {
+            const kalkulator = button.closest('.kalkulator');
+            kalkulator.remove();
+        }
+
+        // Funkcja do dodawania nowego wiersza (Długość/Ilość)
+        function dodajPole(button) {
+            const kalkulator = button.closest('.kalkulator');
+            const container = kalkulator.querySelector('.pola-wprowadzania');
+            
+            const pierwszyPrzycisk = container.querySelector('button');
+            if (pierwszyPrzycisk) {
+                pierwszyPrzycisk.disabled = false;
+            }
+
+            const nowyWiersz = document.createElement('div');
+            nowyWiersz.className = 'input-grupa';
+            nowyWiersz.innerHTML = `
+                <label>Długość (mb):</label>
+                <input type="number" class="dlugosc" placeholder="np. 3.2">
+                <label>Ilość (szt.):</label>
+                <input type="number" class="ilosc" placeholder="np. 5">
+                <button class="przycisk-maly" onclick="usunPole(this)">X</button>
+            `;
+            container.appendChild(nowyWiersz);
+        }
+
+        // Funkcja do usuwania wiersza (Długość/Ilość)
+        function usunPole(button) {
+            const container = button.closest('.pola-wprowadzania');
+            if (container.children.length > 1) {
+                button.parentElement.remove();
+            }
+            if (container.children.length === 1) {
+                container.querySelector('button').disabled = true;
+            }
+        }
+        
+        function odejmij(a, b) {
+            return parseFloat((a - b).toFixed(2));
+        }
+
+        // Główna funkcja obliczająca (działa tylko w obrębie swojej karty)
+        function obliczCiecie(button) {
+            const kalkulator = button.closest('.kalkulator');
+            const nazwaBelki = kalkulator.querySelector('.przekroj-nazwa').value || 'Belka bez nazwy';
+            const wiersze = kalkulator.querySelectorAll('.pola-wprowadzania .input-grupa');
+            const wynikiDiv = kalkulator.querySelector('.wyniki');
+            
+            let wszystkieKawaliki = [];
+            for (const wiersz of wiersze) {
+                const dlugosc = parseFloat(wiersz.querySelector('.dlugosc').value);
+                const ilosc = parseInt(wiersz.querySelector('.ilosc').value);
+
+                if (isNaN(dlugosc) || isNaN(ilosc) || dlugosc <= 0 || ilosc <= 0) {
+                    continue;
+                }
+                if (dlugosc > STOCK_LENGTH) {
+                    alert(`Błąd: Odcinek ${dlugosc}m jest dłuższy niż sztanga ${STOCK_LENGTH}m!`);
+                    wynikiDiv.style.display = 'none';
+                    return;
+                }
+                for (let i = 0; i < ilosc; i++) {
+                    wszystkieKawaliki.push(dlugosc);
+                }
+            }
+
+            if (wszystkieKawaliki.length === 0) {
+                alert("Proszę wprowadzić przynajmniej jeden odcinek do cięcia.");
+                wynikiDiv.style.display = 'none';
+                return;
+            }
+
+            wszystkieKawaliki.sort((a, b) => b - a);
+
+            let sztangi = [];
+            for (const kawalek of wszystkieKawaliki) {
+                let czyDolozono = false;
+                for (let i = 0; i < sztangi.length; i++) {
+                    if (sztangi[i].pozostalo >= kawalek) {
+                        sztangi[i].kawaliki.push(kawalek);
+                        sztangi[i].pozostalo = odejmij(sztangi[i].pozostalo, kawalek);
+                        czyDolozono = true;
+                        break;
+                    }
+                }
+                if (!czyDolozono) {
+                    sztangi.push({
+                        kawaliki: [kawalek],
+                        pozostalo: odejmij(STOCK_LENGTH, kawalek)
+                    });
+                }
+            }
+
+            // Wyświetl wyniki
+            wynikiDiv.innerHTML = `<h3>Plan Cięcia dla: ${nazwaBelki}</h3>`;
+            let lacznyOdpad = 0;
+
+            sztangi.forEach((sztanga, index) => {
+                lacznyOdpad += sztanga.pozostalo;
+                const sumaUzyta = odejmij(STOCK_LENGTH, sztanga.pozostalo);
+                
+                const p = document.createElement('p');
+                p.innerHTML = `
+                    <strong>Sztanga 13m (Nr ${index + 1}):</strong> <br>
+                    Tnij: [ ${sztanga.kawaliki.join('m + ')}m ] <br>
+                    Łącznie ucięto: ${sumaUzyta.toFixed(2)}m | <span class="odpad">Odpad: ${sztanga.pozostalo.toFixed(2)}m</span>
+                `;
+                wynikiDiv.appendChild(p);
+            });
+
+            const h4 = document.createElement('h4');
+            h4.innerHTML = `
+                Łącznie potrzeba: ${sztangi.length} sztang 13m (dla ${nazwaBelki}). <br>
+                Całkowity odpad: ${lacznyOdpad.toFixed(2)}m.
+            `;
+            wynikiDiv.appendChild(h4);
+            wynikiDiv.style.display = 'block';
+        }
+    </script>
+
+</body>
+</html>
